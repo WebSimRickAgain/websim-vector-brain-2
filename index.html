@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vector Brain</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Import Maps for unbundled ESM usage -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://esm.sh/three@0.160.0",
+                "3d-force-graph": "https://esm.sh/3d-force-graph@1.73.3",
+                "three-spritetext": "https://esm.sh/three-spritetext@1.8.2"
+            }
+        }
+    </script>
+    <script type="module" src="app.js"></script>
+</head>
+<body>
+    <div id="graph-container"></div>
+    
+    <div id="instructions" class="floating-label">
+        <div class="pulse"></div>
+        Tap any node to explore the neural net.
+    </div>
+
+    <!-- Bottom Sheet UI for Mobile Interaction -->
+    <div id="ui-panel" class="hidden">
+        <div class="drag-handle"></div>
+        
+        <div id="node-info">
+            <h2 id="node-word">Word</h2>
+            <span id="node-group" class="badge">Sector</span>
+        </div>
+
+        <div class="section-label">Active Associations</div>
+        <div class="associations-list" id="assoc-list">
+            <!-- Dynamically populated chips go here -->
+        </div>
+
+        <div class="add-form">
+            <div class="section-label">Form New Connection</div>
+            <div class="input-row">
+                <input type="text" id="new-word" placeholder="Enter word..." autocomplete="off">
+                <input type="text" id="new-group" list="group-list" placeholder="Subsector..." autocomplete="off">
+                <datalist id="group-list">
+                    <!-- Dynamically populated options -->
+                </datalist>
+            </div>
+            <button id="btn-add">Synthesize Pathway</button>
+        </div>
+    </div>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
