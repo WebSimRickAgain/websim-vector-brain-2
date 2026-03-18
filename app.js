@@ -81,7 +81,6 @@ function getGroupColor(groupName) {
         // Generate a vibrant color for new subsectors
         const hue = Math.floor(Math.random() * 360);
         sectorColors[groupName] = `hsl(${hue}, 80%, 60%)`;
-        updateDatalist();
     }
     return sectorColors[groupName];
 }
@@ -150,7 +149,6 @@ function showUI(node) {
     groupEl.style.backgroundColor = getGroupColor(node.group);
     
     document.getElementById('new-word').value = '';
-    document.getElementById('new-group').value = node.group;
 
     // Populate associations
     assocList.innerHTML = '';
@@ -180,64 +178,87 @@ function hideUI() {
     uiPanel.classList.add('hidden');
 }
 
-function updateDatalist() {
-    const datalist = document.getElementById('group-list');
-    datalist.innerHTML = '';
-    Object.keys(sectorColors).forEach(group => {
-        const option = document.createElement('option');
-        option.value = group;
-        datalist.appendChild(option);
-    });
-}
-
 // --- Add Association Logic ---
 
-document.getElementById('btn-add').addEventListener('click', () => {
+document.getElementById('btn-add').addEventListener('click', async () => {
     if (!selectedNode) return;
     
     const wordInput = document.getElementById('new-word').value.trim();
-    const groupInput = document.getElementById('new-group').value.trim();
-    
     if (!wordInput) return;
-    const assignedGroup = groupInput || selectedNode.group;
 
-    playSound('add');
+    const btn = document.getElementById('btn-add');
+    btn.disabled = true;
+    btn.innerText = 'Neural Synthesis...';
 
-    // Check if word already exists (case-insensitive)
-    let targetNode = graphData.nodes.find(n => n.word.toLowerCase() === wordInput.toLowerCase());
-    
-    if (!targetNode) {
-        // Form new node and visual subsector element
-        targetNode = { 
-            id: 'n_' + Math.random().toString(36).substr(2, 9), 
-            word: wordInput, 
-            group: assignedGroup 
-        };
-        graphData.nodes.push(targetNode);
+    try {
+        const existingGroups = Object.keys(sectorColors);
+        
+        const completion = await websim.chat.completions.create({
+            messages: [
+                {
+                    role: "system",
+                    content: `You are the Vector Brain's auto-classification system.
+The user is adding a new concept connected to an existing one.
+Categorize the new concept. Prevent 'overfitting' by creating a new category if it doesn't fit well into the existing ones, but reuse existing ones if it's a good match.
+Respond directly with JSON, following this schema:
+{
+  "word": "Formatted Concept Name (Title Case)",
+  "group": "Category Name (Title Case)"
+}`
+                },
+                {
+                    role: "user",
+                    content: `Source Concept: "${selectedNode.word}" (Category: ${selectedNode.group})\nNew Concept to Add: "${wordInput}"\nExisting Categories: ${existingGroups.join(', ')}`
+                }
+            ],
+            json: true
+        });
+
+        const result = JSON.parse(completion.content);
+        const finalWord = result.word || wordInput;
+        const finalGroup = result.group || selectedNode.group;
+
+        playSound('add');
+
+        // Check if word already exists (case-insensitive)
+        let targetNode = graphData.nodes.find(n => n.word.toLowerCase() === finalWord.toLowerCase());
+        
+        if (!targetNode) {
+            // Form new node and visual subsector element
+            targetNode = { 
+                id: 'n_' + Math.random().toString(36).substr(2, 9), 
+                word: finalWord, 
+                group: finalGroup 
+            };
+            graphData.nodes.push(targetNode);
+        }
+
+        // Check if link already exists
+        const linkExists = graphData.links.find(l => 
+            (l.source.id === selectedNode.id && l.target.id === targetNode.id) ||
+            (l.target.id === selectedNode.id && l.source.id === targetNode.id)
+        );
+
+        if (!linkExists) {
+            graphData.links.push({ source: selectedNode.id, target: targetNode.id });
+        }
+
+        // Update Graph Data to trigger physics simulation
+        Graph.graphData({ nodes: graphData.nodes, links: graphData.links });
+        
+        // Auto-select the original node to refresh UI and particles
+        setTimeout(() => {
+            const updatedNode = graphData.nodes.find(n => n.id === selectedNode.id);
+            handleNodeSelect(updatedNode);
+        }, 100);
+    } catch (e) {
+        console.error("AI Error:", e);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'AI: Synthesize & Tag';
+        document.getElementById('new-word').value = '';
     }
-
-    // Check if link already exists
-    const linkExists = graphData.links.find(l => 
-        (l.source.id === selectedNode.id && l.target.id === targetNode.id) ||
-        (l.target.id === selectedNode.id && l.source.id === targetNode.id)
-    );
-
-    if (!linkExists) {
-        graphData.links.push({ source: selectedNode.id, target: targetNode.id });
-    }
-
-    // Update Graph Data to trigger physics simulation
-    Graph.graphData({ nodes: graphData.nodes, links: graphData.links });
-    
-    // Auto-select the original node to refresh UI and particles
-    setTimeout(() => {
-        const updatedNode = graphData.nodes.find(n => n.id === selectedNode.id);
-        handleNodeSelect(updatedNode);
-    }, 100);
 });
-
-// Setup initial datalist
-updateDatalist();
 
 // Adjust canvas on resize
 window.addEventListener('resize', () => {

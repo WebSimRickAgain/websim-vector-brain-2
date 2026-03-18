@@ -197,3 +197,8 @@ button {
 button:active {
     background: #1c54b2;
 }
+button:disabled {
+    background: #444;
+    color: #888;
+    cursor: not-allowed;
+}
